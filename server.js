@@ -1,50 +1,38 @@
+require('dotenv').config();
+
+const path = require('path');
 const express = require('express');
-const port = 5000;
+const cors = require('cors');
 const app = express();
+const port = process.env.PORT || 8000;
+const connectDB = require('./config/db');
 
-const ideas = [
-    {
-        id: 1,
-        text: 'Ứng dụng thông minh kiểm tra trí nhớ',
-        tag: 'Technology',
-        userName: 'Phạm Việt Đức',
-        date: '2024-03-06',
-    },
-    {
-        id: 2,
-        text: 'Ứng dụng nghe đọc báo cho người già',
-        tag: 'Technology',
-        userName: 'Phạm Việt Đức',
-        date: '2024-03-06',
-    },
-    {
-        id: 3,
-        text: 'Ứng dụng thông minh kiểm tra bệnh nhờ mô tả, hình ảnh,...',
-        tag: 'Technology',
-        userName: 'Phạm Việt Đức',
-        date: '2024-03-06',
-    },
-];
+//Static folder
+app.use(express.static(path.join(__dirname, 'public')));
 
+// Middleware JSON
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
 
+//Cors middleware
+app.use(cors({
+    origin: ['http://localhost:8001', 'http://localhost:3000'],
+    credentials: true,
+}));
 
-app.get('/', (request, response) => {
-    response.json({message: 'Welcome to Derry'});
-});
+// Routes
+const ideasRouter = require('./routes/ideas');
+app.use('/api/ideas', ideasRouter);
 
-app.get('/api/ideas', (request, response) => {
-    response.json({success: true, data: ideas});
-})
-
-app.get('/api/ideas/:id', (request, response) => {
-    const idea = ideas.find((idea) => idea.id === +request.params.id);
-
-    if(!idea)
-    {
-        return response.status(404).json({success: false, error: 'Resource not found'});
+// Start server after DB connects to avoid silent failures
+const start = async () => {
+    try {
+        await connectDB();
+        app.listen(port, () => console.log(`Server đang chạy ở http://localhost:${port}`));
+    } catch (err) {
+        console.error('Không thể kết nối MongoDB:', err.message);
+        process.exit(1);
     }
-    response.json({ success: true, data: idea });
-});
+};
 
-
-app.listen(port, () => console.log(`Server đang chạy ở ${port}`));
+start();
